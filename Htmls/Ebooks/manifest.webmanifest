@@ -1,0 +1,46 @@
+{
+ "name": "電子書櫃閱覽室",
+ "short_name": "書櫃閱覽室",
+ "lang": "zh-Hant",
+ "description": "PDF、EPUB、TXT、漫畫的離線電子書櫃：仿真翻頁、註記、背景音樂",
+ "start_url": "./",
+ "scope": "./",
+ "display": "standalone",
+ "orientation": "any",
+ "background_color": "#3b2618",
+ "theme_color": "#5a3a22",
+ "icons": [
+  {
+   "src": "icons/icon-192.png",
+   "sizes": "192x192",
+   "type": "image/png"
+  },
+  {
+   "src": "icons/icon-512.png",
+   "sizes": "512x512",
+   "type": "image/png"
+  },
+  {
+   "src": "icons/maskable-512.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "maskable"
+  }
+ ],
+ "file_handlers": [
+  {
+   "action": "./",
+   "accept": {
+    "application/pdf": [
+     ".pdf"
+    ],
+    "application/epub+zip": [
+     ".epub"
+    ],
+    "text/plain": [
+     ".txt"
+    ]
+   }
+  }
+ ]
+}

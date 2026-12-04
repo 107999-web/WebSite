@@ -1,0 +1,400 @@
+/* 風格（主題）：每種風格只定義顏色與形狀變數，版面都在 app.css
+   新增風格：加一段 html[data-theme="名稱"] { ... }，再到 js/themes.js 的 THEMES 加一筆 */
+
+/* ===== 1. 溫暖木質書房（預設） ===== */
+:root, html[data-theme="wood"] {
+  --wall: #2b1d14;
+  --text: #f3e6cc;
+  --sub: #cdb48f;
+  --title: #e6c27a;
+  --title-shadow: 0 2px 0 #3b220f, 0 0 20px rgba(255, 200, 120, .25);
+  --radius: 10px;
+  --ctl-bg: rgba(255, 240, 210, .07);
+  --ctl-hover: rgba(255, 240, 210, .16);
+  --ctl-border: rgba(255, 220, 170, .22);
+  --input-bg: rgba(0, 0, 0, .3);
+  --accent: #c99a4a;
+  --accent-bg: linear-gradient(#e9c983, #b8873a);
+  --accent-text: #3a2410;
+  --accent-border: #8f6526;
+  --accent-shadow: 0 2px 0 #7a5320, 0 4px 12px rgba(0, 0, 0, .35), inset 0 1px 0 rgba(255, 255, 255, .5);
+  --shelf-room:
+    radial-gradient(ellipse 70% 45% at 50% -5%, rgba(255, 200, 120, .35), transparent 70%),
+    repeating-linear-gradient(90deg, rgba(0, 0, 0, .05) 0 2px, transparent 2px 7px),
+    linear-gradient(#3a2618, #24170f);
+  --shelf-back: linear-gradient(rgba(0, 0, 0, .35), rgba(0, 0, 0, .12) 60%, rgba(0, 0, 0, .25));
+  --shelf-side: #6e4426;
+  --side-w: 14px;
+  --shelf-inset: inset 0 18px 30px rgba(0, 0, 0, .45);
+  --shelf-radius: 0px;
+  --plank:
+    repeating-linear-gradient(92deg, rgba(255, 255, 255, .04) 0 3px, transparent 3px 11px),
+    linear-gradient(#a06a3c, #7a4c28 45%, #5a361b);
+  --plank-radius: 3px;
+  --plank-shadow: 0 10px 18px rgba(0, 0, 0, .55), inset 0 2px 0 rgba(255, 220, 170, .3);
+  --plank-edge: linear-gradient(#4a2c17, #2e1b0d);
+  --progress: linear-gradient(90deg, #e6c27a, #f7e2a8);
+  --badge-bg: rgba(40, 25, 12, .8);
+  --badge-text: #e6c27a;
+  --label: #f1dfbd;
+  --label-shadow: 0 1px 2px #000;
+  --cover-radius: 2px 5px 5px 2px;
+  --menu-bg: #fdf6e6;
+  --menu-text: #3b2a1e;
+  --menu-hover: #f0dfbd;
+  --empty-border: rgba(230, 194, 122, .45);
+  --empty-bg: rgba(0, 0, 0, .18);
+  --scroll: #6e4426;
+  --reader-room:
+    radial-gradient(ellipse 60% 55% at 50% 45%, rgba(255, 196, 120, .22), transparent 75%),
+    repeating-linear-gradient(178deg, rgba(0, 0, 0, .06) 0 3px, transparent 3px 13px),
+    linear-gradient(#4a2f1c, #2a1a0f);
+  --bar-bg: linear-gradient(rgba(25, 15, 8, .92), rgba(25, 15, 8, .75));
+  --foot-bg: linear-gradient(rgba(25, 15, 8, .7), rgba(25, 15, 8, .92));
+  --book-shadow: rgba(0, 0, 0, .55);
+  --paper: #fbf6ea;
+  --page-filter: none;
+  --edge-1: #f4ecda;
+  --edge-2: #cdbf9f;
+  --arrow-bg: rgba(20, 12, 6, .35);
+  --arrow-text: rgba(255, 235, 200, .75);
+  --arrow-hover: rgba(20, 12, 6, .7);
+  --arrow-hover-text: #fff;
+  --hint-bg: rgba(20, 12, 6, .8);
+  --hint-text: #f3e1bd;
+  --overlay: rgba(30, 18, 10, .75);
+  --title-font: "Noto Serif TC", "Source Han Serif TC", "PMingLiU", "MingLiU", serif;
+}
+
+/* ===== 2. 簡潔現代 ===== */
+html[data-theme="modern"] {
+  --wall: #eef0f3;
+  --text: #1f2937;
+  --sub: #6b7280;
+  --title: #111827;
+  --title-shadow: none;
+  --radius: 10px;
+  --ctl-bg: #ffffff;
+  --ctl-hover: #f3f4f6;
+  --ctl-border: #d9dde3;
+  --input-bg: #ffffff;
+  --accent: #2563eb;
+  --accent-bg: #2563eb;
+  --accent-text: #ffffff;
+  --accent-border: #1d4ed8;
+  --accent-shadow: 0 4px 12px rgba(37, 99, 235, .25);
+  --shelf-room: linear-gradient(#f9fafb, #eceff3);
+  --shelf-back: linear-gradient(#ffffff, #f4f6f8);
+  --shelf-side: #e5e7eb;
+  --side-w: 0px;
+  --shelf-inset: inset 0 1px 0 #e5e7eb;
+  --shelf-radius: 12px;
+  --plank: linear-gradient(#ffffff, #e9ecf0);
+  --plank-radius: 6px;
+  --plank-shadow: 0 8px 18px rgba(15, 23, 42, .10), inset 0 -1px 0 #d1d5db;
+  --plank-edge: linear-gradient(#e5e7eb, #d1d5db);
+  --progress: #2563eb;
+  --badge-bg: rgba(17, 24, 39, .75);
+  --badge-text: #ffffff;
+  --label: #374151;
+  --label-shadow: none;
+  --cover-radius: 4px;
+  --menu-bg: #ffffff;
+  --menu-text: #1f2937;
+  --menu-hover: #eef2f7;
+  --empty-border: #cbd5e1;
+  --empty-bg: rgba(255, 255, 255, .7);
+  --scroll: #c5cbd3;
+  --reader-room: linear-gradient(#e9ecf0, #dfe3e8);
+  --bar-bg: rgba(255, 255, 255, .95);
+  --foot-bg: rgba(255, 255, 255, .95);
+  --book-shadow: rgba(15, 23, 42, .28);
+  --paper: #ffffff;
+  --page-filter: none;
+  --edge-1: #ffffff;
+  --edge-2: #d6dae0;
+  --arrow-bg: rgba(15, 23, 42, .05);
+  --arrow-text: #6b7280;
+  --arrow-hover: rgba(15, 23, 42, .12);
+  --arrow-hover-text: #111827;
+  --hint-bg: rgba(17, 24, 39, .85);
+  --hint-text: #ffffff;
+  --overlay: rgba(241, 243, 246, .85);
+  --title-font: "Microsoft JhengHei", "PingFang TC", "Noto Sans TC", sans-serif;
+}
+
+/* ===== 3. 深夜書房（護眼深色，書頁稍微調暗） ===== */
+html[data-theme="night"] {
+  --wall: #0e1322;
+  --text: #dbe3f4;
+  --sub: #8fa0c4;
+  --title: #c7d5ff;
+  --title-shadow: 0 0 18px rgba(130, 160, 255, .45);
+  --radius: 10px;
+  --ctl-bg: rgba(180, 200, 255, .06);
+  --ctl-hover: rgba(180, 200, 255, .15);
+  --ctl-border: rgba(160, 185, 255, .2);
+  --input-bg: rgba(0, 0, 0, .35);
+  --accent: #7d9dff;
+  --accent-bg: linear-gradient(#9db6ff, #6382e6);
+  --accent-text: #0c1430;
+  --accent-border: #4d68c4;
+  --accent-shadow: 0 0 14px rgba(110, 140, 255, .35);
+  --shelf-room:
+    radial-gradient(circle at 85% 8%, rgba(220, 230, 255, .22) 0 40px, transparent 41px),
+    radial-gradient(ellipse 60% 40% at 85% 0%, rgba(140, 170, 255, .2), transparent 70%),
+    radial-gradient(1px 1px at 20% 15%, #fff, transparent), radial-gradient(1px 1px at 40% 6%, #cfe0ff, transparent),
+    radial-gradient(1px 1px at 65% 18%, #fff, transparent), radial-gradient(1px 1px at 10% 4%, #fff, transparent),
+    linear-gradient(#18203a, #0b0f1d);
+  --shelf-back: linear-gradient(rgba(0, 0, 0, .45), rgba(0, 0, 0, .2) 60%, rgba(0, 0, 0, .35));
+  --shelf-side: #2b3150;
+  --side-w: 14px;
+  --shelf-inset: inset 0 18px 30px rgba(0, 0, 0, .55);
+  --shelf-radius: 0px;
+  --plank: linear-gradient(#454b6b, #2f3450 45%, #22263c);
+  --plank-radius: 3px;
+  --plank-shadow: 0 10px 18px rgba(0, 0, 0, .6), inset 0 2px 0 rgba(180, 200, 255, .2);
+  --plank-edge: linear-gradient(#1c2034, #121526);
+  --progress: linear-gradient(90deg, #7d9dff, #b7c9ff);
+  --badge-bg: rgba(10, 14, 30, .8);
+  --badge-text: #b7c9ff;
+  --label: #cdd7ee;
+  --label-shadow: 0 1px 2px #000;
+  --cover-radius: 2px 5px 5px 2px;
+  --menu-bg: #1d2338;
+  --menu-text: #dbe3f4;
+  --menu-hover: #2c3452;
+  --empty-border: rgba(125, 157, 255, .4);
+  --empty-bg: rgba(0, 0, 0, .25);
+  --scroll: #2f3656;
+  --reader-room:
+    radial-gradient(ellipse 60% 55% at 50% 45%, rgba(120, 150, 255, .12), transparent 75%),
+    linear-gradient(#161c30, #0a0e1a);
+  --bar-bg: rgba(12, 16, 30, .93);
+  --foot-bg: rgba(12, 16, 30, .93);
+  --book-shadow: rgba(0, 0, 0, .7);
+  --paper: #d9d4c7;
+  --page-filter: brightness(.82) sepia(.12);
+  --edge-1: #c9c3b4;
+  --edge-2: #8f8a7e;
+  --arrow-bg: rgba(255, 255, 255, .05);
+  --arrow-text: rgba(200, 215, 255, .7);
+  --arrow-hover: rgba(255, 255, 255, .12);
+  --arrow-hover-text: #fff;
+  --hint-bg: rgba(10, 14, 30, .85);
+  --hint-text: #dbe3f4;
+  --overlay: rgba(8, 11, 22, .8);
+  --title-font: "Noto Serif TC", "Source Han Serif TC", "PMingLiU", serif;
+}
+
+/* ===== 4. 日式可愛 ===== */
+html[data-theme="kawaii"] {
+  --wall: #fff1f6;
+  --text: #6b4a5a;
+  --sub: #b07f95;
+  --title: #ff6f9f;
+  --title-shadow: 0 3px 0 #ffd3e2;
+  --radius: 16px;
+  --ctl-bg: rgba(255, 255, 255, .8);
+  --ctl-hover: #ffe3ee;
+  --ctl-border: #ffc6da;
+  --input-bg: #ffffff;
+  --accent: #ff7fab;
+  --accent-bg: linear-gradient(#ffb0cb, #ff7fab);
+  --accent-text: #ffffff;
+  --accent-border: #ff7fab;
+  --accent-shadow: 0 4px 0 #f06a98, 0 8px 16px rgba(255, 127, 171, .3);
+  --shelf-room:
+    radial-gradient(circle at 14px 14px, rgba(255, 182, 206, .45) 3px, transparent 4px) 0 0 / 30px 30px,
+    radial-gradient(circle at 29px 29px, rgba(168, 230, 207, .5) 3px, transparent 4px) 0 0 / 30px 30px,
+    linear-gradient(#fff7fa, #ffe8f1);
+  --shelf-back: linear-gradient(rgba(255, 255, 255, .75), rgba(255, 240, 246, .9));
+  --shelf-side: #ffc9dc;
+  --side-w: 12px;
+  --shelf-inset: inset 0 6px 14px rgba(255, 150, 190, .2);
+  --shelf-radius: 24px;
+  --plank: linear-gradient(#ffd9e7, #ffb7cf);
+  --plank-radius: 16px;
+  --plank-shadow: 0 8px 14px rgba(255, 130, 175, .3), inset 0 3px 0 rgba(255, 255, 255, .7);
+  --plank-edge: linear-gradient(#f7a3c1, #ee8db0);
+  --progress: linear-gradient(90deg, #a8e6cf, #7fd8b8);
+  --badge-bg: #ffffff;
+  --badge-text: #ff6f9f;
+  --label: #8a5a70;
+  --label-shadow: none;
+  --cover-radius: 8px;
+  --menu-bg: #ffffff;
+  --menu-text: #6b4a5a;
+  --menu-hover: #ffe6ef;
+  --empty-border: #ffb0cb;
+  --empty-bg: rgba(255, 255, 255, .7);
+  --scroll: #ffc6da;
+  --reader-room:
+    radial-gradient(circle at 14px 14px, rgba(168, 230, 207, .35) 3px, transparent 4px) 0 0 / 34px 34px,
+    linear-gradient(#f2fff9, #ffeef5);
+  --bar-bg: rgba(255, 255, 255, .9);
+  --foot-bg: rgba(255, 255, 255, .9);
+  --book-shadow: rgba(255, 120, 165, .35);
+  --paper: #fffdfb;
+  --page-filter: none;
+  --edge-1: #ffffff;
+  --edge-2: #ffd3e2;
+  --arrow-bg: rgba(255, 255, 255, .7);
+  --arrow-text: #ff7fab;
+  --arrow-hover: #ffffff;
+  --arrow-hover-text: #ff4f8b;
+  --hint-bg: rgba(255, 127, 171, .92);
+  --hint-text: #ffffff;
+  --overlay: rgba(255, 240, 246, .85);
+  --title-font: "Microsoft JhengHei", "PingFang TC", sans-serif;
+}
+
+/* ===== 5. 復古圖書館 ===== */
+html[data-theme="library"] {
+  --wall: #10231a;
+  --text: #efe4c8;
+  --sub: #c2b48e;
+  --title: #e2c271;
+  --title-shadow: 0 2px 0 #06120c, 0 0 18px rgba(226, 194, 113, .3);
+  --radius: 6px;
+  --ctl-bg: rgba(226, 194, 113, .07);
+  --ctl-hover: rgba(226, 194, 113, .16);
+  --ctl-border: rgba(226, 194, 113, .3);
+  --input-bg: rgba(0, 0, 0, .3);
+  --accent: #d4af37;
+  --accent-bg: linear-gradient(#f2d77f, #b8902d);
+  --accent-text: #2b1d05;
+  --accent-border: #8a6a1c;
+  --accent-shadow: 0 2px 0 #6e5414, 0 4px 12px rgba(0, 0, 0, .4), inset 0 1px 0 rgba(255, 255, 255, .5);
+  --shelf-room:
+    radial-gradient(ellipse 60% 40% at 50% -5%, rgba(255, 220, 140, .3), transparent 70%),
+    repeating-linear-gradient(90deg, rgba(0, 0, 0, .12) 0 2px, transparent 2px 26px, rgba(226, 194, 113, .05) 26px 28px, transparent 28px 52px),
+    linear-gradient(#1f3d2e, #0e1f16);
+  --shelf-back: linear-gradient(rgba(0, 0, 0, .45), rgba(0, 0, 0, .2) 60%, rgba(0, 0, 0, .35));
+  --shelf-side: #5a2318;
+  --side-w: 16px;
+  --shelf-inset: inset 0 18px 30px rgba(0, 0, 0, .5);
+  --shelf-radius: 0px;
+  --plank:
+    repeating-linear-gradient(92deg, rgba(255, 255, 255, .04) 0 2px, transparent 2px 9px),
+    linear-gradient(#8a3524, #62210f 45%, #44160a);
+  --plank-radius: 2px;
+  --plank-shadow: 0 10px 18px rgba(0, 0, 0, .6), inset 0 2px 0 rgba(255, 200, 150, .25), inset 0 -3px 0 rgba(226, 194, 113, .35);
+  --plank-edge: linear-gradient(#3a1208, #220a04);
+  --progress: linear-gradient(90deg, #d4af37, #f2d77f);
+  --badge-bg: rgba(16, 35, 26, .85);
+  --badge-text: #e2c271;
+  --label: #efe4c8;
+  --label-shadow: 0 1px 2px #000;
+  --cover-radius: 2px 4px 4px 2px;
+  --menu-bg: #f6efdc;
+  --menu-text: #2c2414;
+  --menu-hover: #e8dcb8;
+  --empty-border: rgba(212, 175, 55, .5);
+  --empty-bg: rgba(0, 0, 0, .2);
+  --scroll: #5a2318;
+  --reader-room:
+    radial-gradient(ellipse 55% 50% at 50% 45%, rgba(255, 225, 150, .18), transparent 75%),
+    radial-gradient(ellipse 90% 90% at 50% 50%, #24513b, #12291d);
+  --bar-bg: linear-gradient(rgba(10, 22, 16, .94), rgba(10, 22, 16, .8));
+  --foot-bg: linear-gradient(rgba(10, 22, 16, .8), rgba(10, 22, 16, .94));
+  --book-shadow: rgba(0, 0, 0, .6);
+  --paper: #f7f0dd;
+  --page-filter: none;
+  --edge-1: #f1e8cf;
+  --edge-2: #c8b98f;
+  --arrow-bg: rgba(0, 0, 0, .3);
+  --arrow-text: rgba(240, 220, 160, .75);
+  --arrow-hover: rgba(0, 0, 0, .6);
+  --arrow-hover-text: #f2d77f;
+  --hint-bg: rgba(10, 22, 16, .85);
+  --hint-text: #efe4c8;
+  --overlay: rgba(10, 22, 16, .8);
+  --title-font: "Noto Serif TC", "Source Han Serif TC", "PMingLiU", serif;
+}
+
+/* ===== 6. 和紙書齋 ===== */
+html[data-theme="washi"] {
+  --wall: #f1e9d8;
+  --text: #3d342a;
+  --sub: #8a7a63;
+  --title: #b5332e;
+  --title-shadow: none;
+  --radius: 4px;
+  --ctl-bg: rgba(255, 255, 255, .55);
+  --ctl-hover: rgba(255, 255, 255, .9);
+  --ctl-border: #cdbfa3;
+  --input-bg: #fbf7ee;
+  --accent: #b5332e;
+  --accent-bg: #b5332e;
+  --accent-text: #fff8ee;
+  --accent-border: #8f2420;
+  --accent-shadow: 0 3px 8px rgba(120, 30, 25, .25);
+  --shelf-room:
+    repeating-linear-gradient(0deg, rgba(120, 100, 60, .05) 0 1px, transparent 1px 4px),
+    repeating-linear-gradient(90deg, rgba(120, 100, 60, .04) 0 1px, transparent 1px 6px),
+    linear-gradient(#f7f1e4, #ece2cc);
+  --shelf-back: linear-gradient(rgba(255, 252, 244, .8), rgba(236, 226, 204, .8));
+  --shelf-side: #c9b38a;
+  --side-w: 10px;
+  --shelf-inset: inset 0 8px 16px rgba(120, 90, 40, .12);
+  --shelf-radius: 0px;
+  --plank:
+    repeating-linear-gradient(90deg, rgba(90, 70, 30, .1) 0 2px, transparent 2px 14px),
+    linear-gradient(#e2cc9c, #c9ad73 50%, #b49559);
+  --plank-radius: 2px;
+  --plank-shadow: 0 8px 14px rgba(90, 70, 30, .25), inset 0 2px 0 rgba(255, 255, 255, .45);
+  --plank-edge: linear-gradient(#9c7f48, #84693a);
+  --progress: #b5332e;
+  --badge-bg: rgba(255, 252, 244, .92);
+  --badge-text: #b5332e;
+  --label: #4a3f33;
+  --label-shadow: none;
+  --cover-radius: 1px 3px 3px 1px;
+  --menu-bg: #fffaf0;
+  --menu-text: #3d342a;
+  --menu-hover: #efe5cf;
+  --empty-border: #c9b38a;
+  --empty-bg: rgba(255, 252, 244, .6);
+  --scroll: #c9b38a;
+  --reader-room:
+    repeating-linear-gradient(90deg, rgba(90, 110, 40, .08) 0 2px, transparent 2px 9px),
+    linear-gradient(#d9d2a8, #c4bb8a);
+  --bar-bg: rgba(250, 245, 233, .95);
+  --foot-bg: rgba(250, 245, 233, .95);
+  --book-shadow: rgba(70, 55, 20, .35);
+  --paper: #fbf6ea;
+  --page-filter: none;
+  --edge-1: #fbf6ea;
+  --edge-2: #d8cba9;
+  --arrow-bg: rgba(255, 252, 244, .45);
+  --arrow-text: #8a7a63;
+  --arrow-hover: rgba(255, 252, 244, .9);
+  --arrow-hover-text: #b5332e;
+  --hint-bg: rgba(61, 52, 42, .88);
+  --hint-text: #fff8ee;
+  --overlay: rgba(241, 233, 216, .85);
+  --title-font: "Noto Serif TC", "Source Han Serif TC", "PMingLiU", serif;
+}
+
+/* 夜間風格：書頁調暗 */
+.page canvas { filter: var(--page-filter); }
+
+/* ===== 風格選單 ===== */
+.theme-pop {
+  position: fixed; z-index: 60; width: 380px; max-width: calc(100vw - 16px); padding: 14px;
+  border-radius: 14px; background: var(--menu-bg); color: var(--menu-text);
+  box-shadow: 0 16px 40px rgba(0, 0, 0, .4);
+}
+.theme-pop h4 { margin: 0 0 10px; font-size: 15px; }
+.theme-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+.theme-card {
+  border: 2px solid transparent; border-radius: 10px; padding: 0; cursor: pointer; overflow: hidden;
+  background: none; color: inherit; text-align: center; font-size: 13px;
+}
+.theme-card.on { border-color: var(--accent); }
+.theme-card:hover { transform: translateY(-2px); }
+.theme-card .sw { display: block; height: 64px; position: relative; }
+.theme-card .sw i { position: absolute; left: 10%; right: 10%; bottom: 12px; height: 7px; border-radius: 2px; }
+.theme-card .sw b { position: absolute; bottom: 19px; width: 14px; height: 26px; border-radius: 1px 2px 2px 1px; }
+.theme-card span { display: block; padding: 5px 0 6px; }

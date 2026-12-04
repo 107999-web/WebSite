@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="err-pwa" content="1">
+<meta name="theme-color" content="#5a3a22">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="description" content="離線電子書櫃：PDF、EPUB、TXT、漫畫，仿真翻頁、註記、背景音樂。書只存在自己的瀏覽器裡。">
+<title>電子書櫃閱覽室</title>
+<link rel="icon" href="icons/icon-192.png"><text y='.9em' font-size='90'>📚</text></svg>">
+<script>document.documentElement.dataset.theme = localStorage.getItem('err.theme') || 'wood';</script>
+<link rel="stylesheet" href="css/app.css">
+<link rel="stylesheet" href="css/themes.css">
+<link rel="stylesheet" href="css/annotate.css">
+<link rel="stylesheet" href="css/music.css">
+<script src="vendor/jszip/jszip.min.js"></script>
+<script src="vendor/page-flip/page-flip.browser.js"></script>
+<script type="module" src="js/app.js"></script>
+</head>
+<body>
+
+<!-- ===== 書櫃 ===== -->
+<section id="shelfView" class="view">
+  <header class="shelf-header">
+    <div class="brand">
+      <span class="brand-icon">📚</span>
+      <div>
+        <h1>電子書櫃閱覽室</h1>
+        <p class="sub" id="shelfStat">我的書房</p>
+      </div>
+    </div>
+    <div class="shelf-tools">
+      <label class="search"><span>🔍</span><input id="searchBox" type="search" placeholder="搜尋書名、作者"></label>
+      <select id="sortSel" title="排序">
+        <option value="recent">最近閱讀</option>
+        <option value="added">最近加入</option>
+        <option value="title">書名</option>
+      </select>
+<div class="music-mini">
+        <button class="icon-btn mm-open" title="音樂庫">🎵</button>
+        <button class="icon-btn mm-play" title="播放音樂（M）">▶</button>
+        <button class="icon-btn mm-next" title="下一首">⏭</button>
+        <span class="mm-title"></span>
+      </div>
+      <button class="btn hidden" id="installBtn" title="安裝成 App：從桌面或開始選單打開、沒有網路也能用">📲 安裝</button>
+      <button class="btn" id="backupBtn" title="備份書櫃、還原備份">💾 備份</button>
+      <button class="btn theme-btn" id="themeBtn" title="換風格">🎨 風格</button>
+      <button class="btn brass" id="importBtn">＋ 加入書籍</button>
+      <input id="fileInput" type="file" multiple hidden
+        accept=".pdf,.cbz,.zip,.jpg,.jpeg,.png,.webp,.gif,.bmp,.avif,.epub,.txt,application/pdf,.mp3,.m4a,.aac,.wav,.ogg,.oga,.opus,.flac,.weba,.webm">
+    </div>
+  </header>
+  <nav id="tagBar" class="tag-bar" aria-label="分類標籤"></nav>
+  <main id="shelf" class="shelf"></main>
+  <footer class="shelf-footer" id="storageInfo"></footer>
+</section>
+
+<!-- ===== 閱讀器 ===== -->
+<section id="readerView" class="view hidden">
+  <header class="reader-bar">
+    <button class="icon-btn" id="backBtn" title="回書櫃（Esc）">← 書櫃</button>
+    <button class="icon-btn hidden" id="tocBtn" title="目錄（T）">☰ 目錄</button>
+    <div class="reader-title" id="readerTitle"></div>
+    <div class="bar-group" role="group" aria-label="版面">
+      <button class="seg" id="singleBtn" title="單頁（1）">▯ 單頁</button>
+      <button class="seg" id="doubleBtn" title="雙頁（2）">▯▯ 雙頁</button>
+    </div>
+    <div class="bar-group">
+      <button class="icon-btn hidden" id="textBtn" title="字型、字級、行距、直排／橫排">Aa</button>
+      <button class="icon-btn" id="dirBtn" title="翻頁方向">左翻 ⇢</button>
+    </div>
+    <div class="bar-group">
+      <button class="icon-btn" id="annoBtn" title="註記工具：畫筆、螢光筆、文字、便利貼（A）">✏️ 註記</button>
+      <button class="icon-btn" id="tabBtn" title="在這一頁貼索引標籤（B）">🔖</button>
+      <button class="icon-btn" id="notesBtn" title="註記清單（N）">📋</button>
+      <button class="icon-btn" id="exportBtn" title="匯出：這一頁存成圖片、註記整理成文件、PDF 加上手寫">📤</button>
+    </div>
+    <div class="bar-group" aria-label="縮放">
+      <button class="icon-btn" id="zoomOut" title="縮小（-）">－</button>
+      <button class="zoom-val" id="zoomVal" title="符合畫面（0）">100%</button>
+      <button class="icon-btn" id="zoomIn" title="放大（+）">＋</button>
+    </div>
+    <div class="bar-group">
+      <div class="music-mini">
+        <button class="icon-btn mm-open" title="音樂庫">🎵</button>
+        <button class="icon-btn mm-play" title="播放音樂（M）">▶</button>
+        <button class="icon-btn mm-next" title="下一首">⏭</button>
+        <span class="mm-title"></span>
+      </div>
+    </div>
+    <div class="bar-group sound-group" title="翻頁聲（和音樂音量分開）">
+      <button class="icon-btn" id="soundBtn" title="翻頁音效開／關">🔊</button>
+      <input type="range" id="volSlider" min="0" max="100" title="翻頁音量">
+      <select id="soundStyle" title="翻頁聲音">
+        <option value="paper">紙本書</option>
+        <option value="thick">厚紙板</option>
+        <option value="thin">薄頁紙</option>
+      </select>
+    </div>
+    <button class="icon-btn theme-btn" id="themeBtn2" title="換風格">🎨</button>
+    <button class="icon-btn" id="fullBtn" title="全螢幕（F）">⛶</button>
+  </header>
+
+  <div id="readerStage" class="reader-stage">
+    <div id="bookHolder" class="book-holder"></div>
+  </div>
+  <button class="nav-arrow left" id="prevBtn" title="上一頁（←）">‹</button>
+  <button class="nav-arrow right" id="nextBtn" title="下一頁（→）">›</button>
+  <canvas id="fxCanvas" class="fx-canvas"></canvas>
+  <div id="annoPal" class="anno-pal hidden" role="toolbar" aria-label="註記工具">
+    <button data-tool="browse" title="翻頁（V／Esc）"><b>👆</b><span>翻頁</span></button>
+    <button data-tool="pen" title="筆（P）。再按一次選顏色與粗細"><b>✏️</b><span>筆</span></button>
+    <button data-tool="hl" title="螢光筆（H）。文字書：選取文字就劃重點"><b>🖍️</b><span>螢光筆</span></button>
+    <button data-tool="shape" title="直線、箭頭、方框、圓圈（按住 Shift 畫正方形／正圓）"><b>⬜</b><span>形狀</span></button>
+    <button data-tool="text" title="文字框：點一下頁面開始打字"><b class="tt">T</b><span>文字</span></button>
+    <button data-tool="note" title="便利貼：點一下頁面貼上"><b>📝</b><span>便利貼</span></button>
+    <button data-tool="eraser" title="橡皮擦（E）：擦過的筆跡整條移除"><b>🧽</b><span>橡皮擦</span></button>
+    <button data-tool="select" title="選取：拖曳移動，Delete 刪除，雙擊改文字"><b>⬚</b><span>選取</span></button>
+    <hr>
+    <button data-tool="laser" title="雷射筆（L）：上課投影用，不會留下痕跡"><b>🔴</b><span>雷射筆</span></button>
+    <button data-tool="temp" title="簡報筆：畫完 1.5 秒自動消失，不會存"><b>✨</b><span>簡報筆</span></button>
+    <hr>
+    <button id="annoStyle" title="顏色與粗細"><b><i class="cur-color"></i></b><span>顏色</span></button>
+    <button id="undoBtn" title="復原（Ctrl+Z）" disabled><b>↶</b><span>復原</span></button>
+    <button id="redoBtn" title="重做（Ctrl+Y）" disabled><b>↷</b><span>重做</span></button>
+    <button id="clearBtn" title="清除這一頁的註記"><b>🗑</b><span>清除本頁</span></button>
+    <button id="annoClose" title="收起工具（A）"><b>✕</b><span>收起</span></button>
+  </div>
+  <div id="annoNotice" class="anno-notice hidden"></div>
+  <div id="panHint" class="pan-hint hidden">放大中：拖曳可移動畫面，翻頁請用 ‹ › 或方向鍵</div>
+
+  <footer class="reader-foot">
+    <input type="range" id="pageSlider" min="1" max="1" value="1">
+    <div class="page-ind">
+      <input id="pageInput" type="number" min="1" value="1" title="輸入頁碼後按 Enter">
+      <span>/ <b id="pageTotal">1</b></span>
+    </div>
+  </footer>
+  <aside id="tocPanel" class="toc-panel hidden">
+    <div class="toc-head"><b>目錄</b><button class="icon-btn" id="tocClose" title="關閉">✕</button></div>
+    <div id="tocList" class="toc-list"></div>
+  </aside>
+ <aside id="notesPanel" class="toc-panel notes-panel hidden">
+    <div class="toc-head"><b>📋 註記清單</b><button class="icon-btn" id="notesClose" title="關閉">✕</button></div>
+    <div id="notesList" class="toc-list"></div>
+  </aside>
+  <div id="readerLoading" class="reader-loading hidden"><div class="spinner"></div><p id="readerLoadingMsg">正在打開書本…</p></div>
+</section>
+
+<!-- 音樂庫（書櫃、閱讀時都能開） -->
+<aside id="musicPanel" class="music-panel hidden" aria-label="音樂庫"></aside>
+
+<!-- 拖曳匯入遮罩 -->
+<div id="dropOverlay" class="drop-overlay hidden">
+  <div class="drop-card">📥<p>放開滑鼠，把書放進書櫃</p><small>書：PDF、EPUB、TXT、漫畫 CBZ／ZIP、圖片　音樂：MP3、M4A、WAV、OGG、FLAC（放進音樂庫）</small></div>
+</div>
+
+<!-- 對話框 -->
+<dialog id="dlg" class="dlg">
+  <form method="dialog">
+    <h3 id="dlgTitle"></h3>
+    <div id="dlgBody"></div>
+    <div class="dlg-actions">
+      <button value="cancel" class="btn">取消</button>
+      <button value="ok" class="btn brass" id="dlgOk">確定</button>
+    </div>
+  </form>
+</dialog>
+
+<div id="toasts" class="toasts"></div>
+</body>
+</html>
