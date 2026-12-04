@@ -61,8 +61,8 @@
 <!-- ===== 閱讀器 ===== -->
 <section id="readerView" class="view hidden">
   <header class="reader-bar">
-    <button class="icon-btn" id="backBtn" title="回書櫃（Esc）">← 書櫃</button>
-    <button class="icon-btn hidden" id="tocBtn" title="目錄（T）">☰ 目錄</button>
+    <button class="icon-btn" id="backBtn" title="回書櫃（Esc）">←<span class="lbl"> 書櫃</span></button>
+    <button class="icon-btn hidden" id="tocBtn" title="目錄（T）">☰<span class="lbl"> 目錄</span></button>
     <div class="reader-title" id="readerTitle"></div>
     <div class="bar-group" role="group" aria-label="版面">
       <button class="seg" id="singleBtn" title="單頁（1）">▯ 單頁</button>
@@ -73,7 +73,7 @@
       <button class="icon-btn" id="dirBtn" title="翻頁方向">左翻 ⇢</button>
     </div>
     <div class="bar-group">
-      <button class="icon-btn" id="annoBtn" title="註記工具：畫筆、螢光筆、文字、便利貼（A）">✏️ 註記</button>
+      <button class="icon-btn" id="annoBtn" title="註記工具：畫筆、螢光筆、文字、便利貼（A）">✏️<span class="lbl"> 註記</span></button>
       <button class="icon-btn" id="tabBtn" title="在這一頁貼索引標籤（B）">🔖</button>
       <button class="icon-btn" id="notesBtn" title="註記清單（N）">📋</button>
       <button class="icon-btn" id="exportBtn" title="匯出：這一頁存成圖片、註記整理成文件、PDF 加上手寫">📤</button>
@@ -102,7 +102,10 @@
     </div>
     <button class="icon-btn theme-btn" id="themeBtn2" title="換風格">🎨</button>
     <button class="icon-btn" id="fullBtn" title="全螢幕（F）">⛶</button>
+    <button class="icon-btn bar-more" id="barMore" title="更多功能" aria-expanded="false">⋯</button>
+    <button class="icon-btn" id="barHide" title="收起工具列：畫面全部給書（U）">︿</button>
   </header>
+  <button class="bar-show hidden" id="barShow" title="打開工具列（U）">﹀</button>
 
   <div id="readerStage" class="reader-stage">
     <div id="bookHolder" class="book-holder"></div>

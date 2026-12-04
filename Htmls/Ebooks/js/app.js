@@ -9,7 +9,7 @@ import { Music, isAudioName } from './music.js';
 import { Backup } from './backup.js';
 import { openExportMenu } from './export.js';
 
-export const VERSION = '0.6.0';
+export const VERSION = '0.6.1';
 const $ = id => document.getElementById(id);
 
 /* ---------- 提示訊息 ---------- */

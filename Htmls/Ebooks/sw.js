@@ -1,5 +1,5 @@
 // 電子書櫃閱覽室：離線快取（tools/build_dist.py 產生，不要手改）
-const CACHE = 'err-0.6.0-dd2dea2c6d';
+const CACHE = 'err-0.6.1-6bf2880030';
 const FILES = [
 "./",
 "./VERSION",

@@ -429,7 +429,7 @@ export class Reader {
   }
   updatePanMode() {
     const st = this.stage;
-    const pan = st.scrollWidth > st.clientWidth + 2 || st.scrollHeight > st.clientHeight + 2;
+    const pan = st.scrollWidth > st.clientWidth + 8 || st.scrollHeight > st.clientHeight + 8;   // 幾 px 的誤差（書頁下緣的影子）不算放大
     this.pan = pan;
     st.classList.toggle('pan', pan);
     $('panHint').classList.toggle('hidden', !pan);
@@ -583,6 +583,15 @@ export class Reader {
     $('zoomOut').onclick = () => this.zoomStep(-1);
     $('zoomVal').onclick = () => this.setZoom(1);
     $('fullBtn').onclick = () => this.toggleFullscreen();
+    // 收起／打開工具列（手機很需要）；記住
+    $('barMore').onclick = () => {
+      const on = $('readerView').querySelector('.reader-bar').classList.toggle('expanded');
+      $('barMore').setAttribute('aria-expanded', on);
+      window.dispatchEvent(new Event('resize'));
+    };
+    $('barHide').onclick = () => this.setBarsHidden(true);
+    $('barShow').onclick = () => this.setBarsHidden(false);
+    if (localStorage.getItem('err.barsHidden') === '1') this.setBarsHidden(true, true);
     $('tocBtn').onclick = () => this.toggleToc();
     $('tocClose').onclick = () => this.closePanels();
     $('textBtn').onclick = e => this.toggleTextPanel(e.currentTarget);
@@ -646,6 +655,14 @@ export class Reader {
     });
   }
 
+  setBarsHidden(on, quiet) {
+    $('readerView').classList.toggle('bars-hidden', on);
+    $('barShow').classList.toggle('hidden', !on);
+    localStorage.setItem('err.barsHidden', on ? '1' : '0');
+    if (on && !quiet) this.toast && this.toast('工具列收起來了：右上角 ﹀ 或按 U 打開');
+    window.dispatchEvent(new Event('resize'));
+  }
+
   onKey(e) {
     if (!this.isOpen) return false;
     if (e.target.matches('input, select, textarea') || e.target.isContentEditable) return false;
@@ -663,6 +680,7 @@ export class Reader {
     else if (k === '1') this.setMode('single');
     else if (k === '2') this.setMode('double');
     else if (k === 'f' || k === 'F') this.toggleFullscreen();
+    else if (k === 'u' || k === 'U') this.setBarsHidden(!$('readerView').classList.contains('bars-hidden'));
     else if (k === 't' || k === 'T') { if (this.toc.length) this.toggleToc(); }
     else if (k === 'Escape') {
       if (document.querySelector('.text-pop') || !$('tocPanel').classList.contains('hidden') || !$('notesPanel').classList.contains('hidden')) this.closePanels();
