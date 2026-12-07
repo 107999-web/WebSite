@@ -1,5 +1,5 @@
 // 電子書櫃閱覽室：離線快取（tools/build_dist.py 產生，不要手改）
-const CACHE = 'err-0.6.1-6bf2880030';
+const CACHE = 'err-0.14.0-915dc6c4ef';
 const FILES = [
 "./",
 "./VERSION",
@@ -15,11 +15,18 @@ const FILES = [
 "./js/annotate.js",
 "./js/app.js",
 "./js/backup.js",
+"./js/board.js",
 "./js/db.js",
 "./js/export.js",
+"./js/folder.js",
 "./js/importer.js",
+"./js/linked.js",
 "./js/music.js",
+"./js/pagecache.js",
+"./js/present.js",
 "./js/reader.js",
+"./js/readlog.js",
+"./js/search.js",
 "./js/shelf.js",
 "./js/sound.js",
 "./js/sources/comic.js",
@@ -28,8 +35,12 @@ const FILES = [
 "./js/sources/index.js",
 "./js/sources/pdf.js",
 "./js/sources/txt.js",
+"./js/stats.js",
+"./js/storage.js",
 "./js/themes.js",
+"./js/timer.js",
 "./js/touch.js",
+"./js/tts.js",
 "./js/zip.js",
 "./manifest.webmanifest",
 "./vendor/jszip/jszip.min.js",

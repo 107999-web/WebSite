@@ -1,13 +1,34 @@
 // PDF 來源：pdf.js
+// v0.11 大 PDF 加速：
+// - 很大的檔（超過 150 MB）不一次讀進記憶體：用 PDFDataRangeTransport 從 Blob 需要哪段讀哪段（打開快、記憶體省）
+// - 畫到一半不需要了（翻走了）就取消，先畫老師正要看的頁
 import * as pdfjsLib from '../../vendor/pdfjs/pdf.min.mjs';
 
 const BASE = new URL('../../vendor/pdfjs/', import.meta.url).href;
 pdfjsLib.GlobalWorkerOptions.workerSrc = BASE + 'pdf.worker.min.mjs';
 
+const RANGE_FROM = 150 * 1048576;   // 這麼大以上才分段讀（分段讀第一次翻頁會慢一點，換到記憶體省很多；一般大小的書整本讀比較快）
+const FIRST = 1048576;            // 一開始先讀 1 MB（檔頭；很多 PDF 的目錄在檔尾，pdf.js 會再要）
+
+/** 從 Blob 分段讀：pdf.js 要哪一段就 slice 哪一段（不用把整個檔案讀進記憶體） */
+async function rangeOf(blob) {
+  const first = new Uint8Array(await blob.slice(0, FIRST).arrayBuffer());
+  const t = new pdfjsLib.PDFDataRangeTransport(blob.size, first);
+  t.requestDataRange = (begin, end) => {
+    blob.slice(begin, end).arrayBuffer()
+      .then(buf => t.onDataRange(begin, new Uint8Array(buf)))
+      .catch(err => console.warn('PDF 分段讀取失敗', err));
+  };
+  return t;
+}
+
 export async function openPdf(blob) {
-  const data = new Uint8Array(await blob.arrayBuffer());
+  const big = blob.size > RANGE_FROM;
+  const src = big
+    ? { range: await rangeOf(blob), length: blob.size, rangeChunkSize: 65536, disableAutoFetch: true, disableStream: true }
+    : { data: new Uint8Array(await blob.arrayBuffer()) };
   const task = pdfjsLib.getDocument({
-    data,
+    ...src,
     cMapUrl: BASE + 'cmaps/',
     cMapPacked: true,
     standardFontDataUrl: BASE + 'standard_fonts/',
@@ -19,6 +40,7 @@ export async function openPdf(blob) {
 
   return {
     kind: 'pdf',
+    ranged: big,
     pageCount: doc.numPages,
     ratio: vp1.width / vp1.height,
 
@@ -70,8 +92,17 @@ export async function openPdf(blob) {
       const ox = (cv.width - vp.width) / 2;
       const oy = (cv.height - vp.height) / 2;
       const rt = page.render({ canvas: null, canvasContext: g, viewport: vp, transform: [1, 0, 0, 1, ox, oy] });
-      await rt.promise;
-      page.cleanup();
+      // 翻走了就不要畫完（每 40ms 問一次還要不要）
+      const watch = isCancelled ? setInterval(() => { if (isCancelled()) rt.cancel(); }, 40) : 0;
+      try {
+        await rt.promise;
+      } catch (err) {
+        if (err && err.name === 'RenderingCancelledException') { cv.width = 0; return null; }
+        throw err;
+      } finally {
+        clearInterval(watch);
+        page.cleanup();
+      }
       return cv;
     },
 
@@ -80,6 +111,27 @@ export async function openPdf(blob) {
       const page = await doc.getPage(i + 1);
       const vp = page.getViewport({ scale: 1 });
       return { vw: vp.width, vh: vp.height, rotate: page.rotate || 0, toPdf: (x, y) => vp.convertToPdfPoint(x, y) };
+    },
+
+    /** 搜尋用：第 i 頁的文字（每一段文字和它在頁面上的位置，單位＝scale 1 的畫面點） */
+    async getPageText(i) {
+      const page = await doc.getPage(i + 1);
+      const vp = page.getViewport({ scale: 1 });
+      const tc = await page.getTextContent();
+      const [a, b, c, d, e, f] = vp.transform;
+      const items = [];
+      for (const it of tc.items) {
+        if (!it.str) { if (it.hasEOL) items.push({ str: '\n' }); continue; }
+        const [ta, tb, tcc, td, te, tf] = it.transform;
+        // 文字座標 → 畫面座標（含頁面旋轉）
+        const m = [a * ta + c * tb, b * ta + d * tb, a * tcc + c * td, b * tcc + d * td, a * te + c * tf + e, b * te + d * tf + f];
+        const fh = Math.hypot(m[2], m[3]) || Math.abs(it.height) || 10;
+        const vert = !!(tc.styles[it.fontName] && tc.styles[it.fontName].vertical);
+        items.push({ str: it.str, x: m[4], y: m[5], fh, len: vert ? it.height : it.width, ang: Math.atan2(m[1], m[0]), vert });
+        if (it.hasEOL) items.push({ str: '\n' });
+      }
+      page.cleanup();
+      return { items, vw: vp.width, vh: vp.height };
     },
 
     destroy() { task.destroy(); },

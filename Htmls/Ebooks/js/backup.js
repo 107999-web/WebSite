@@ -14,8 +14,10 @@ const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;',
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
 const pad = n => String(n).padStart(2, '0');
 export const fmtSize = v => v >= 1073741824 ? (v / 1073741824).toFixed(2) + ' GB' : v >= 1048576 ? (v / 1048576).toFixed(1) + ' MB' : Math.max(1, Math.round(v / 1024)) + ' KB';
-const keyOf = x => x.fileName + '|' + x.size;
-const SETTING_KEYS = ['err.theme', 'err.sound', 'err.text', 'err.mode', 'err.anno', 'err.annoTool', 'err.sort'];
+// 🔗 直接讀資料夾的書沒有書檔（size 0），用書的 id 認
+const linked = x => !!(x.folder && x.folder.linked);
+const keyOf = x => (linked(x) ? 'L|' + x.id : x.fileName + '|' + x.size);
+const SETTING_KEYS = ['err.goal', 'err.theme', 'err.sound', 'err.text', 'err.mode', 'err.anno', 'err.annoTool', 'err.sort'];
 
 /** 檔名裡不能用的字換掉 */
 function safeName(s) { return String(s).replace(/[\\/:*?"<>|\x00-\x1f]/g, '_').replace(/\s+$/, '').slice(0, 120) || 'file'; }
@@ -61,7 +63,8 @@ export class Backup {
         ${tracks.length ? `<label class="bk-sub"><input type="checkbox" id="bkMusic" checked> 也包含音樂庫 ${tracks.length} 首（約 ${fmtSize(musicBytes)}）</label>` : ''}
         <label class="bk-opt"><input type="radio" name="bkMode" value="lite">
           <span><b>只備份註記和進度</b>　很小<small>不含書檔和音樂檔。還原時，書要已經在書櫃裡（用檔名和大小認書）。適合常常備份。</small></span></label>
-        <p class="hint">共 ${books.length} 本書${tracks.length ? `、${tracks.length} 首音樂` : ''}。備份檔會存到瀏覽器的「下載」資料夾。</p></div>`,
+        <p class="hint">共 ${books.length} 本書${tracks.length ? `、${tracks.length} 首音樂` : ''}。備份檔會存到瀏覽器的「下載」資料夾。</p>
+        ${books.some(linked) ? `<p class="hint">🔗 ${books.filter(linked).length} 本「直接讀資料夾」的書：只備份註記和進度，圖片還在原本的資料夾，要自己保管。</p>` : ''}</div>`,
       init: body => {
         const sub = body.querySelector('#bkMusic');
         if (sub) body.addEventListener('change', () => { sub.disabled = body.querySelector('[name=bkMode]:checked').value !== 'full'; });
@@ -76,7 +79,7 @@ export class Backup {
   async make({ full, withMusic }) {
     const busy = this.busy('正在準備備份…');
     try {
-      const [books, notes, tracks, lists] = await Promise.all([db.allBooks(), db.allNotes(), db.allTracks(), db.allPlaylists()]);
+      const [books, notes, tracks, lists, logs] = await Promise.all([db.allBooks(), db.allNotes(), db.allTracks(), db.allPlaylists(), db.allLogs().catch(() => [])]);
       const zip = new ZipWriter({ force64: !!window.__zipForce64 });   // 測試 ZIP64 用
       const used = new Set();
       let total = 0, done = 0;
@@ -86,7 +89,7 @@ export class Backup {
 
       const man = {
         app: APP, format: 1, version: this.version, created: new Date().toISOString(), full, music: withMusic,
-        books: [], notes, tracks: [], playlists: lists, settings: {},
+        books: [], notes, tracks: [], playlists: lists, settings: {}, readlog: logs,
       };
       for (const k of SETTING_KEYS) { const v = localStorage.getItem(k); if (v != null) man.settings[k] = v; }
 
@@ -160,8 +163,9 @@ export class Backup {
     const have = new Map(books.map(b => [keyOf(b), b]));
     const haveT = new Map(tracks.map(t => [keyOf(t), t]));
     const inShelf = man.books.filter(b => have.has(keyOf(b)));
-    const canAdd = man.books.filter(b => !have.has(keyOf(b)) && b.file && zip.has(b.file));
-    const missing = man.books.filter(b => !have.has(keyOf(b)) && !(b.file && zip.has(b.file)));
+    const canAdd = man.books.filter(b => !have.has(keyOf(b)) && ((b.file && zip.has(b.file)) || linked(b)));
+    const missing = man.books.filter(b => !have.has(keyOf(b)) && !(b.file && zip.has(b.file)) && !linked(b));
+    const nLinked = canAdd.filter(linked).length;
     const newTracks = man.tracks.filter(t => !haveT.has(keyOf(t)) && t.file && zip.has(t.file));
     const noteCount = man.notes.length;
     const when = new Date(man.created).toLocaleString('zh-TW');
@@ -171,7 +175,7 @@ export class Backup {
       html: `<div class="bk-dlg">
         <p>備份時間：<b>${esc(when)}</b>（${man.full ? '完整備份' : '只有註記和進度'}）</p>
         <ul class="bk-sum">
-          ${canAdd.length ? `<li>📚 加入 <b>${canAdd.length}</b> 本書櫃裡沒有的書</li>` : ''}
+          ${canAdd.length ? `<li>📚 加入 <b>${canAdd.length}</b> 本書櫃裡沒有的書${nLinked ? `（其中 ${nLinked} 本 🔗 直接讀資料夾：第一次打開時要選資料夾在哪裡）` : ''}</li>` : ''}
           ${inShelf.length ? `<li>🔄 <b>${inShelf.length}</b> 本書已經在書櫃裡：接上註記和進度</li>` : ''}
           <li>✏️ 註記、標籤、劃重點共 <b>${noteCount}</b> 筆</li>
           ${newTracks.length ? `<li>🎵 加入 <b>${newTracks.length}</b> 首音樂</li>` : ''}
@@ -207,10 +211,22 @@ export class Backup {
           const patch = { tags: [...new Set([...(local.tags || []), ...(rb.tags || [])])] };
           const newer = (rb.lastOpened || 0) > (local.lastOpened || 0);
           if (newer || how === 'replace') for (const k of ['lastPage', 'loc', 'progress', 'lastOpened']) if (k in rb) patch[k] = rb[k];
+          for (const k of ['finishedAt', 'firstOpened']) if (rb[k] && (!local[k] || (k === 'firstOpened' && rb[k] < local[k]))) patch[k] = rb[k];
           for (const k of ['vertical', 'rtl', 'encoding', 'music']) if (rb[k] !== undefined && local[k] === undefined) patch[k] = rb[k];
           if (how === 'replace') { patch.title = rb.title; patch.author = rb.author; }
           await db.updateBook(local.id, patch);
           stat.merged++;
+          continue;
+        }
+        if (linked(rb) && !(rb.file && zip.has(rb.file))) {   // 🔗 只有書的資料，打開時再選資料夾位置
+          const rec = { ...rb, cover };
+          delete rec.file; delete rec.coverFile;
+          if (ids.has(rec.id)) rec.id = uid();
+          ids.add(rec.id);
+          await db.putBook(rec);
+          idMap.set(rb.id, rec.id);
+          have.set(keyOf(rec), rec);
+          stat.added++;
           continue;
         }
         if (!rb.file || !zip.has(rb.file)) { stat.skipped++; continue; }
@@ -253,9 +269,31 @@ export class Backup {
               rec.items = [...m.values()];
             }
           }
+          if (rec.kind === 'board') {   // 白板：一本書一份，id 跟著新的書 id；合併時把備份裡沒有的頁接在後面
+            rec.id = bid + '|board';
+            const old = how === 'replace' ? null : cur.find(c => c.kind === 'board');
+            if (old) {
+              const have = new Set(old.pages.map(p => p.id));
+              rec.pages = [...old.pages, ...rec.pages.filter(p => !have.has(p.id))];
+              rec.cur = old.cur || 0;
+            }
+          }
           await db.putNote(rec);
           stat.notes++;
         }
+      }
+
+      // 閱讀紀錄：一天一本書一台電腦一筆，id 換成這邊的書 id；同一筆（同一台電腦）以時間長的為準，所以重複還原不會加倍
+      for (const rl of man.readlog || []) {
+        const bid = idMap.get(rl.bookId) || rl.bookId;   // 書不在書櫃裡也留著（面板顯示「已從書櫃移除」）
+        const rec = { ...rl, bookId: bid, id: `${rl.date}|${bid}|${rl.dev}` };
+        const old = await db.getLog(rec.id);
+        if (old && how !== 'replace') {
+          if ((old.ms || 0) >= (rec.ms || 0)) continue;
+          rec.pages = [...new Set([...(old.pages || []), ...(rec.pages || [])])];
+        }
+        await db.putLog(rec);
+        stat.logs = (stat.logs || 0) + 1;
       }
 
       // 音樂
@@ -291,7 +329,7 @@ export class Backup {
       }
 
       if (withSettings) for (const [k, v] of Object.entries(man.settings || {})) localStorage.setItem(k, v);
-      const parts = [stat.added && `加入 ${stat.added} 本書`, stat.merged && `接上 ${stat.merged} 本書的進度`, `${stat.notes} 筆註記`, stat.tracks && `${stat.tracks} 首音樂`].filter(Boolean);
+      const parts = [stat.added && `加入 ${stat.added} 本書`, stat.merged && `接上 ${stat.merged} 本書的進度`, `${stat.notes} 筆註記`, stat.tracks && `${stat.tracks} 首音樂`, stat.logs && `${stat.logs} 筆閱讀紀錄`].filter(Boolean);
       const msgs = [['♻️ 還原完成：' + parts.join('、'), false]];
       if (stat.skipped) msgs.push([`有 ${stat.skipped} 本書不在書櫃裡，註記先跳過`, true]);
       for (const f of stat.failed) msgs.push(['沒有還原：' + f, true]);

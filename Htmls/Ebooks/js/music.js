@@ -108,6 +108,8 @@ export class Music {
     this.resumeAt = st.t || 0;
     this.order = [];
     this.fade = 1;
+    this.duck = 1;               // 朗讀時背景音樂調小
+    window.addEventListener('err-duck', e => { this.duck = e.detail ? 0.3 : 1; this.applyVol(); });
     this.url = null;
     this.covers = new Map();
     this.bind();
@@ -149,7 +151,7 @@ export class Music {
     }));
   }
   get playing() { return !this.audio.paused && !this.audio.ended; }
-  applyVol() { this.audio.volume = Math.max(0, Math.min(1, this.vol * this.fade)); }
+  applyVol() { this.audio.volume = Math.max(0, Math.min(1, this.vol * this.fade * (this.duck || 1))); }
   fadeTo(target, ms = 400) {
     cancelAnimationFrame(this._fadeRaf);
     const from = this.fade, t0 = performance.now();

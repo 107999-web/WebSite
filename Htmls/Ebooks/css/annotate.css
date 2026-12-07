@@ -140,14 +140,45 @@ mark.hl.flash { animation: hlFlash .4s 4 alternate; }
 .anno-pop .pop-actions .btn.small { padding: 5px 12px; font-size: 14px; }
 
 /* 註記清單 */
-.notes-panel h5 { margin: 12px 8px 4px; font-size: 13px; opacity: .75; display: flex; justify-content: space-between; }
+.notes-panel h5, .search-panel h5 { margin: 12px 8px 4px; font-size: 13px; opacity: .75; display: flex; justify-content: space-between; }
 .notes-panel h5 small { opacity: .7; }
 .note-item i { font-style: normal; width: 20px; flex: none; text-align: center; }
 .note-item .dot { display: inline-block; width: 12px; height: 12px; border-radius: 3px; vertical-align: middle; }
 .note-item span { overflow: hidden; }
 .note-item em { display: block; font-style: normal; font-size: 12px; opacity: .65; margin-top: 2px; }
-.notes-panel .hint, .notes-panel .empty-notes { font-size: 13px; opacity: .7; padding: 10px 14px; line-height: 1.7; }
-.notes-panel .empty-notes { text-align: center; padding-top: 40px; }
+.notes-panel .hint, .notes-panel .empty-notes, .search-panel .hint, .search-panel .empty-notes { font-size: 13px; opacity: .7; padding: 10px 14px; line-height: 1.7; }
+.notes-panel .empty-notes, .search-panel .empty-notes { text-align: center; padding-top: 40px; }
+.note-item.cur { background: var(--menu-hover); box-shadow: inset 3px 0 0 var(--accent); }
+.note-item.on small::before { content: '👁 '; font-size: 11px; }
+b.q { background: color-mix(in srgb, #ffd43b 70%, transparent); color: inherit; border-radius: 2px; padding: 0 1px; }
+
+/* 篩選列（註記清單、搜尋） */
+.panel-tools { display: flex; gap: 6px; padding: 8px 10px; border-bottom: 1px solid var(--menu-hover); align-items: center; }
+.panel-tools input { flex: 1; min-width: 0; font: inherit; font-size: 14px; padding: 7px 10px; border-radius: 8px;
+  border: 1px solid color-mix(in srgb, var(--menu-text) 25%, transparent); background: color-mix(in srgb, var(--menu-bg) 85%, #fff); color: var(--menu-text); }
+.panel-tools select { font: inherit; font-size: 13px; padding: 6px; border-radius: 8px; background: var(--menu-bg); color: var(--menu-text);
+  border: 1px solid color-mix(in srgb, var(--menu-text) 25%, transparent); }
+.panel-tools .icon-btn { color: var(--menu-text); background: none; border-color: color-mix(in srgb, var(--menu-text) 20%, transparent); padding: 4px 9px; }
+
+/* 搜尋 */
+.search-panel { left: auto; right: 0; border-radius: 14px 0 0 14px; box-shadow: -8px 0 30px rgba(0, 0, 0, .35); width: 340px; animation-name: srIn; }
+@keyframes srIn { from { transform: translateX(30px); opacity: 0; } }
+.search-stat { font-size: 13px; padding: 6px 14px 2px; opacity: .85; min-height: 1.4em; }
+.search-stat .hint { opacity: .6; font-size: 12px; }
+.hit { position: relative; align-items: flex-start; }
+.hit > i { font-size: 11px; opacity: .5; padding-top: 3px; }
+.hit > span { font-size: 14px; line-height: 1.55; word-break: break-all; }
+.hit .mk { flex: none; font-weight: normal; opacity: 0; padding: 0 4px; border-radius: 6px; cursor: pointer; }
+.hit:hover .mk, .hit.cur .mk, .hit .mk.done { opacity: .9; }
+.hit .mk:hover { background: color-mix(in srgb, #ffd43b 45%, transparent); }
+@media (hover: none) { .hit .mk { opacity: .7; } }
+mark.sr { background: color-mix(in srgb, #ff922b 45%, transparent); color: inherit; border-radius: 2px; padding: 0; }
+mark.sr.cur { background: color-mix(in srgb, #ff6b00 70%, transparent); box-shadow: 0 0 0 2px #ff6b00; }
+.search-layer { position: absolute; inset: 0; pointer-events: none; z-index: 1; }
+.search-layer .sr { position: absolute; background: rgba(255, 146, 43, .35); border-radius: 2px; mix-blend-mode: multiply; }
+.search-layer .sr.cur { background: rgba(255, 107, 0, .45); outline: 2px solid #ff6b00; animation: srPulse .5s 3 alternate; }
+@keyframes srPulse { to { outline-offset: 3px; } }
+@media (max-width: 760px) { .search-panel { width: 100%; max-width: 100vw; border-radius: 0; } }
 
 /* 書櫃：分類標籤 */
 .tag-bar { display: flex; gap: 8px; flex-wrap: wrap; padding: 0 36px 6px; }
@@ -170,3 +201,26 @@ mark.hl.flash { animation: hlFlash .4s 4 alternate; }
   .anno-pal button span { display: none; }
   #readerView.anno-on .nav-arrow.left { left: 60px; }
 }
+
+/* 書櫃：註記搜尋結果 */
+.note-hits { margin: 0 36px 10px; padding: 10px 14px; border-radius: 14px; background: var(--menu-bg); color: var(--menu-text); box-shadow: 0 6px 20px rgba(0, 0, 0, .18); }
+.note-hits h4 { margin: 0 0 8px; font-size: 15px; display: flex; gap: 10px; align-items: baseline; flex-wrap: wrap; }
+.note-hits h4 small { font-weight: normal; opacity: .6; font-size: 12px; }
+.note-hits .hint { font-size: 12px; opacity: .6; margin: 6px 0 0; }
+.nh-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 6px; max-height: 260px; overflow-y: auto; }
+.nh { display: flex; gap: 8px; align-items: flex-start; text-align: left; border: 1px solid var(--menu-hover); background: none; color: inherit;
+  border-radius: 10px; padding: 7px 10px; cursor: pointer; font: inherit; font-size: 13px; }
+.nh:hover { background: var(--menu-hover); }
+.nh i { font-style: normal; }
+.nh span { flex: 1; min-width: 0; line-height: 1.5; word-break: break-all; }
+.nh span > b:first-child { display: block; font-size: 12px; opacity: .75; }
+.nh small { flex: none; opacity: .55; font-size: 11px; white-space: nowrap; }
+@media (max-width: 760px) { .note-hits { margin: 0 12px 8px; } }
+.anno-note.flash, .anno-text.flash { animation: noteFlash .35s 6 alternate; }
+@keyframes noteFlash { to { transform: scale(1.25); filter: drop-shadow(0 0 6px #ff6b00); } }
+
+/* 朗讀：正在唸的這一句 */
+mark.tts { background: rgba(80, 170, 255, .28); color: inherit; border-radius: 3px; box-shadow: 0 2px 0 rgba(40, 120, 230, .7); }
+.search-layer, .tts-layer { pointer-events: none; }
+.tts-layer { position: absolute; inset: 0; z-index: 1; pointer-events: none; }
+.tts-layer i { position: absolute; background: rgba(80, 170, 255, .25); border-bottom: 2px solid rgba(40, 120, 230, .75); border-radius: 2px; }

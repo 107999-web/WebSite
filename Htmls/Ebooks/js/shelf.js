@@ -27,8 +27,8 @@ export function renderShelf(el, books, h) {
     const empty = document.createElement('div');
     empty.className = 'empty-shelf';
     empty.innerHTML = h.filtered
-      ? '<div class="big">🔎</div><h2>找不到符合的書</h2><p>換個關鍵字試試看</p>'
-      : '<div class="big">📖</div><h2>書櫃還是空的</h2><p>把 PDF、EPUB、TXT、漫畫 CBZ／ZIP 或圖片<b>拖進這個視窗</b>，<br>或按這裡選擇檔案。</p>';
+      ? '<div class="big">🔎</div><h2>書名、作者沒有符合的</h2><p>換個關鍵字試試看（註記裡找到的會列在上面）</p>'
+      : '<div class="big">📖</div><h2>書櫃還是空的</h2><p>把 PDF、EPUB、TXT、漫畫 CBZ／ZIP、圖片或圖片資料夾<b>拖進這個視窗</b>，<br>或按這裡選擇檔案、資料夾。</p>';
     if (!h.filtered) empty.addEventListener('click', h.onEmptyClick);
     el.appendChild(empty);
     return;
@@ -58,7 +58,8 @@ export function renderShelf(el, books, h) {
         ${!b.lastOpened && b.addedAt > week ? '<span class="book-new" title="新加入"></span>' : ''}
         <div class="book-cover" style="--ratio:${ratio}">
           ${b.cover ? `<img src="${coverUrl(b)}" alt="" draggable="false">` : ''}
-          <span class="book-badge">${FORMAT_LABEL[b.format] || b.format}</span>
+          <span class="book-badge">${b.folder ? (b.folder.linked ? '🔗 ' : '📁 ') + (b.folder.chapters ? b.folder.chapters + ' 章' : '圖片') : (FORMAT_LABEL[b.format] || b.format)}</span>
+          ${b.finishedAt ? '<span class="book-done" title="讀完了">✓</span>' : ''}
           ${b.lastOpened ? `<div class="book-progress" title="讀到 ${pct}%"><i style="width:${pct}%"></i></div>` : ''}
         </div>
         <button class="book-more" title="更多">⋯</button>

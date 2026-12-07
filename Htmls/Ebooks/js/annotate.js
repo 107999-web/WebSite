@@ -132,6 +132,22 @@ function unwrapMarks(root) {
   for (const p of parents) p.normalize();
 }
 
+/** 搜尋用的寬鬆比對：不分大小寫、全形半形；PDF 常把「一」「角」存成長得一樣的康熙部首字，也轉回一般字
+ *  （一個字換一個字，長度不變，位置才對得回原文） */
+const COMPAT = /[\u2e80-\u2fdf\uf900-\ufaff\uff01-\uff5e\u3000]/g;
+export function norm(s) {
+  return String(s).replace(COMPAT, c => { const n = c.normalize('NFKC'); return n.length === 1 ? n : c; }).toLowerCase();
+}
+/** 把 q 出現的地方加粗（q 已經 norm 過） */
+export function markText(text, q) {
+  text = String(text);
+  if (!q) return esc(text);
+  const n = norm(text);
+  let out = '', i = 0, k;
+  while (q && (k = n.indexOf(q, i)) >= 0) { out += esc(text.slice(i, k)) + '<b class="q">' + esc(text.slice(k, k + q.length)) + '</b>'; i = k + q.length; }
+  return out + esc(text.slice(i));
+}
+
 export function describeTag(tag) {
   const [font, size, lh, v] = tag.split('|');
   return `${(FONTS[font] || {}).name || font} ${size} 級・行距 ${lh}・${v === 'v' ? '直排' : '橫排'}`;
@@ -316,6 +332,21 @@ export class Annotator {
     });
     return true;
   }
+  /** 搜尋結果「🖍」：文字書劃重點 */
+  addHl(ch, s, e, text) {
+    const rec = { id: uid(), bookId: this.book.id, kind: 'hl', ch, s, e, text: text.slice(0, 400), c: this.prefs.color.hl, note: '', created: Date.now() };
+    this.exec({ redo: () => this._putHl(rec), undo: () => this._delHl(rec.id), page: () => this.r.page });
+  }
+  /** 搜尋結果「🖍」：PDF 在字的位置畫螢光筆（rects＝頁面框的比例 0～1） */
+  addHlRects(page, rects) {
+    if (!rects.length) return;
+    const H = this.H(), key = this.keyFor(page), c = this.prefs.color.hl;
+    const items = rects.map(rc => {
+      const h = rc.h * H, y = r1((rc.y + rc.h / 2) * H);
+      return { id: uid(), t: 'ink', tool: 'hl', c, w: r1(h), pts: [r1(rc.x * 1000 + h / 4), y, r1((rc.x + rc.w) * 1000 - h / 4), y] };
+    });
+    this.exec(this.addItems(key, page, items));
+  }
   _putHl(rec) { this.hls.set(rec.id, rec); db.putNote(rec).catch(() => {}); this.refreshHighlights(rec.ch); }
   _delHl(id) {
     const h = this.hls.get(id);
@@ -450,6 +481,7 @@ export class Annotator {
     if (t === 'laser' || t === 'temp') this.startFx();
     if (t !== 'laser') this.laser = [];
     this.closePops();
+    if (this.r.present) this.r.present.sync();
   }
   styleKey() {
     const t = this.tool;
@@ -554,6 +586,13 @@ export class Annotator {
     $('tabBtn').onclick = e => this.openTabPop(null, e.currentTarget);
     $('notesBtn').onclick = () => this.toggleNotes();
     $('notesClose').onclick = () => this.r.closePanels();
+    $('notesSort').value = localStorage.getItem('err.notesSort') || 'kind';
+    $('notesFilter').oninput = () => this.renderNotes();
+    $('notesSort').onchange = () => this.renderNotes();
+    $('notesFilter').onkeydown = e => {
+      if (e.key === 'Enter') { const b = $('notesList').querySelector('.note-item'); if (b) this.jumpRow(b); }
+      else if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); if (e.target.value) { e.target.value = ''; this.renderNotes(); } else this.r.closePanels(); }
+    };
     document.addEventListener('pointerdown', e => {
       if (!e.target.closest('.anno-pop, #annoPal, #tabBtn, .bm-tab, .anno-note, mark.hl')) this.closePops();
     }, true);
@@ -1015,44 +1054,79 @@ export class Annotator {
     panel.classList.remove('hidden');
     await this.renderNotes();
   }
-  async renderNotes() {
-    const list = $('notesList');
-    if (!this.book) return;
-    const r = this.r, tag = this.tag();
-    const sec = (title, rows) => rows.length ? `<h5>${title}<small>${rows.length}</small></h5>` + rows.join('') : '';
-    const row = (page, icon, text, sub = '', extra = '') =>
-      `<button class="toc-item note-item" data-page="${page}" ${extra}><i>${icon}</i><span>${esc(text)}${sub ? `<em>${esc(sub)}</em>` : ''}</span><small>${page + 1}</small></button>`;
-    const tabs = [...this.tabs.values()].map(t => ({ t, p: this.tabPage(t) })).sort((a, b) => a.p - b.p)
-      .map(({ t, p }) => row(p, `<b class="dot" style="background:${t.c}"></b>`, t.label));
-    let hls = [];
+  /** 這本書全部的註記，一筆一列：{ kind, page, icon, text, sub, hl? }（註記清單、搜尋共用） */
+  async noteEntries() {
+    if (!this.book) return { rows: [], otherLayout: 0 };
+    const r = this.r, tag = this.tag(), rows = [];
+    for (const t of this.tabs.values()) rows.push({ kind: 'tab', page: this.tabPage(t), icon: `<b class="dot" style="background:${t.c}"></b>`, text: t.label || '', sub: '' });
     if (r.isFlow && this.hls.size) {
       const arr = [...this.hls.values()].sort((a, b) => a.ch - b.ch || a.s - b.s);
       const pages = await r.src.pagesOfOffsets(arr.map(h => ({ ch: h.ch, off: h.s })));
-      hls = arr.map((h, k) => row(pages[k], `<b class="dot" style="background:${h.c}"></b>`, h.text.slice(0, 40), h.note, `data-hl="${h.id}"`));
+      arr.forEach((h, k) => rows.push({ kind: 'hl', page: pages[k], icon: `<b class="dot" style="background:${h.c}"></b>`, text: h.text.slice(0, 60), sub: h.note || '', hl: h.id, full: h.text + ' ' + (h.note || '') }));
     }
-    const notes = [], pages = [];
     let otherLayout = 0;
     for (const L of [...this.layers.values()].sort((a, b) => a.page - b.page)) {
       if (!L.items.length) continue;
       if (L.tag !== tag) { if (L.tag !== 'fixed') otherLayout++; continue; }
       const cnt = { ink: 0, hl: 0, shape: 0, text: 0 };
       for (const it of L.items) {
-        if (it.t === 'note') notes.push(row(L.page, '📝', it.text || '（空白便利貼）'));
+        if (it.t === 'note') rows.push({ kind: 'note', page: L.page, icon: '📝', text: it.text || '（空白便利貼）', sub: '', full: it.text || '' });
         else if (it.t === 'ink') cnt[it.tool === 'hl' ? 'hl' : 'ink']++;
         else cnt[it.t]++;
       }
       const parts = [cnt.ink && `${cnt.ink} 筆`, cnt.hl && `${cnt.hl} 道螢光筆`, cnt.shape && `${cnt.shape} 個形狀`, cnt.text && `${cnt.text} 個文字框`].filter(Boolean);
-      if (parts.length) pages.push(row(L.page, '✏️', parts.join('、'), L.items.filter(i => i.t === 'text').map(i => i.text).join(' ').slice(0, 40)));
+      const words = L.items.filter(i => i.t === 'text').map(i => i.text).join(' ');
+      if (parts.length) rows.push({ kind: 'ink', page: L.page, icon: '✏️', text: parts.join('、'), sub: words.slice(0, 40), full: words });
     }
-    list.innerHTML = sec('🔖 索引標籤', tabs) + sec('🖍 劃重點', hls) + sec('📝 便利貼', notes) + sec('✏️ 手寫與文字', pages) +
-      (otherLayout ? `<p class="hint">另有 ${otherLayout} 頁手寫註記在別的排版（字型、字級）才看得到。</p>` : '') ||
-      '<p class="empty-notes">這本書還沒有註記。<br>按「✏️ 註記」拿出畫筆，或按 🔖 貼索引標籤。</p>';
+    return { rows, otherLayout };
+  }
+  noteRowHtml(x, q) {
+    return `<button class="toc-item note-item${x.onPage ? ' on' : ''}" data-page="${x.page}"${x.hl ? ` data-hl="${x.hl}"` : ''}><i>${x.icon}</i><span>${markText(x.text, q)}${x.sub ? `<em>${markText(x.sub, q)}</em>` : ''}</span><small>${x.page + 1}</small></button>`;
+  }
+  /** 點清單裡的一列：跳過去、閃一下（寬螢幕清單留著，可以一筆一筆看） */
+  jumpRow(b, panel) {
+    this.r.goTo(+b.dataset.page);
+    if (window.innerWidth <= 760 || panel === 'notes-close') this.r.closePanels();
+    b.closest('.toc-list')?.querySelectorAll('.note-item.cur').forEach(x => x.classList.remove('cur'));
+    b.classList.add('cur');
+    if (b.dataset.hl) this.flashHl(b.dataset.hl);
+  }
+  flashHl(id) {
+    let n = 0;
+    const tick = () => {
+      const ms = document.querySelectorAll(`mark.hl[data-hl="${id}"]`);
+      if (!ms.length && ++n < 20) { setTimeout(tick, 150); return; }
+      ms.forEach(m => { m.classList.add('flash'); setTimeout(() => m.classList.remove('flash'), 1600); });
+    };
+    setTimeout(tick, 700);
+  }
+  async renderNotes() {
+    const list = $('notesList');
+    if (!this.book) return;
+    const q = norm($('notesFilter').value.trim());
+    const byPage = $('notesSort').value === 'page';
+    localStorage.setItem('err.notesSort', $('notesSort').value);
+    const { rows, otherLayout } = await this.noteEntries();
+    const vis = new Set(this.r.visiblePages());
+    const shown = rows.filter(x => !q || norm(x.text + ' ' + (x.full || '') + ' ' + x.sub).includes(q));
+    shown.forEach(x => { x.onPage = vis.has(x.page); });
+    const KIND = [['tab', '🔖 索引標籤'], ['hl', '🖍 劃重點'], ['note', '📝 便利貼'], ['ink', '✏️ 手寫與文字']];
+    const sec = (title, rs) => rs.length ? `<h5>${title}<small>${rs.length}</small></h5>` + rs.map(x => this.noteRowHtml(x, q)).join('') : '';
+    let html;
+    if (byPage) {
+      const order = { tab: 0, hl: 1, note: 2, ink: 3 };
+      html = sec('依頁碼', [...shown].sort((a, b) => a.page - b.page || order[a.kind] - order[b.kind]));
+    } else {
+      html = KIND.map(([k, title]) => sec(title, shown.filter(x => x.kind === k).sort((a, b) => a.page - b.page))).join('');
+    }
+    if (!rows.length) html = '<p class="empty-notes">這本書還沒有註記。<br>按「✏️ 註記」拿出畫筆，或按 🔖 貼索引標籤。</p>';
+    else if (!shown.length) html = `<p class="empty-notes">註記裡沒有「${esc($('notesFilter').value.trim())}」。<br>要找書本內文，請按 🔍 搜尋。</p>`;
+    if (otherLayout) html += `<p class="hint">另有 ${otherLayout} 頁手寫註記在別的排版（字型、字級）才看得到。</p>`;
+    list.innerHTML = html;
+    list.querySelector('.note-item.on')?.scrollIntoView({ block: 'nearest' });
     list.onclick = e => {
       const b = e.target.closest('.note-item');
-      if (!b) return;
-      r.goTo(+b.dataset.page);
-      r.closePanels();
-      if (b.dataset.hl) setTimeout(() => document.querySelectorAll(`mark.hl[data-hl="${b.dataset.hl}"]`).forEach(m => { m.classList.add('flash'); setTimeout(() => m.classList.remove('flash'), 1600); }), 900);
+      if (b) this.jumpRow(b);
     };
   }
 

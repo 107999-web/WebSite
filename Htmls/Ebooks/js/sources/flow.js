@@ -68,6 +68,17 @@ export class FlowBook {
     return t.content.cloneNode(true);
   }
 
+  /** 搜尋用：第 ch 章的純文字（和劃重點的「章內第幾個字」算法相同） */
+  chapterText(ch) {
+    if (!this._texts) this._texts = [];
+    if (this._texts[ch] == null) {
+      const t = document.createElement('template');
+      t.innerHTML = this.chapters[ch].html;
+      this._texts[ch] = t.content.textContent;
+    }
+    return this._texts[ch];
+  }
+
   /** 依頁面大小與字型排版；回傳總頁數 */
   async paginate(w, h, opts, onProgress = () => {}) {
     const key = JSON.stringify([w, h, opts.font, opts.size, opts.lh, this.vertical]);

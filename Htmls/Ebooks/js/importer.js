@@ -3,6 +3,7 @@ import { db } from './db.js';
 import { openSource } from './sources/index.js';
 import { isImageName, naturalSort } from './sources/comic.js';
 import { drawGeneratedCover } from './sources/flow.js';
+import { planFolder, packFolder, pageMap, folderZip, bytesOf } from './folder.js';
 
 const LATER = { mobi: 'MOBI（Kindle）', azw3: 'AZW3（Kindle）', azw: 'AZW（Kindle）', kfx: 'KFX（Kindle）', djvu: 'DjVu', fb2: 'FB2' };
 
@@ -38,7 +39,7 @@ async function makeCover(source, title, author) {
     }
     if (!cv) cv = drawGeneratedCover(title, author, W);
   } else {
-    cv = await source.renderToCanvas(0, W, Math.round(W / source.ratio));
+    cv = await source.renderToCanvas(source.coverIndex || 0, W, Math.round(W / source.ratio));
   }
   const blob = await new Promise(res => cv.toBlob(b => res(b), 'image/jpeg', 0.86));
   return { blob, ratio: cv.width / cv.height };
@@ -125,4 +126,174 @@ export async function importFiles(fileList, onStep = () => {}) {
     }
   }
   return { added, skipped };
+}
+
+/* ---------------- 資料夾書（v0.13）＋ 🔗 直接讀資料夾（v0.14） ---------------- */
+export function folderInfo(plan, extra) {
+  return { name: plan.title, chapters: plan.chapters.filter(c => !c.loose).length, images: plan.pages, readAt: Date.now(), ...(extra || {}) };
+}
+export const isLinked = book => !!(book && book.folder && book.folder.linked);
+export { makeCover };
+
+/** folders：[{ name, entries }]（folder.js 的 foldersFromInput／readDrop／scanHandle）。回傳 { added, skipped } */
+export async function importFolders(folders, onStep = () => {}) {
+  const existing = await db.allBooks();
+  const added = [], skipped = [];
+  for (const f of folders) {
+    try {
+      const plan = planFolder(f.name, f.entries);
+      if (!plan.pages) { skipped.push({ name: f.name, reason: '資料夾裡沒有圖片（JPG、PNG、WebP、GIF…）' }); continue; }
+      const blob = await packFolder(plan, (n, all) => onStep(`正在讀「${f.name}」的圖片 ${n}／${all}`));
+      const fileName = f.name + '.cbz';
+      if (existing.some(b => b.fileName === fileName && b.size === blob.size)) { skipped.push({ name: f.name, reason: '已經在書櫃裡了' }); continue; }
+      onStep(`正在做「${f.name}」的封面`);
+      const source = await openSource('comic', blob, {}, fileName);
+      try {
+        const cover = await makeCover(source, f.name, '');
+        const book = {
+          id: newId(), title: f.name, author: '', format: 'comic', fileName, size: blob.size,
+          pageCount: source.pageCount, ratio: source.ratio, folder: folderInfo(plan),
+          cover: cover.blob, addedAt: Date.now(), lastOpened: 0, lastPage: 0, progress: 0,
+        };
+        await db.addBookWithFile(book, blob);
+        existing.push(book);
+        added.push(book);
+      } finally { source.destroy(); }
+    } catch (err) {
+      console.warn('資料夾加入失敗', err);
+      skipped.push({ name: f.name, reason: /QuotaExceeded|空間/.test(String(err)) ? '儲存空間不足' : (err.message || '讀不到資料夾') });
+    }
+  }
+  return { added, skipped };
+}
+
+/** 🔗 不複製：只記住資料夾的位置。folders 要有 handle（folder.js 的 scanHandle／readDrop） */
+export async function importLinked(folders, onStep = () => {}) {
+  const existing = (await db.allBooks()).filter(isLinked);
+  const added = [], skipped = [];
+  for (const f of folders) {
+    try {
+      const plan = planFolder(f.name, f.entries);
+      if (!plan.pages) { skipped.push({ name: f.name, reason: '資料夾裡沒有圖片（JPG、PNG、WebP、GIF…）' }); continue; }
+      let dup = false;
+      for (const b of existing) {
+        const h = await db.getHandle(b.id);
+        if (h && await h.isSameEntry(f.handle).catch(() => false)) { dup = true; break; }
+      }
+      if (dup) { skipped.push({ name: f.name, reason: '這個資料夾已經在書櫃裡了' }); continue; }
+      onStep(`正在做「${f.name}」的封面`);
+      const source = await openSource('comic', folderZip(plan), {}, f.name);
+      try {
+        const cover = await makeCover(source, f.name, '');
+        const book = {
+          id: newId(), title: f.name, author: '', format: 'comic', fileName: f.name + '.folder', size: 0,
+          pageCount: source.pageCount, ratio: source.ratio,
+          folder: folderInfo(plan, { linked: true, keys: source.pageKeys, bytes: bytesOf(f.entries) }),
+          cover: cover.blob, addedAt: Date.now(), lastOpened: 0, lastPage: 0, progress: 0,
+        };
+        await db.putLinkedBook(book, f.handle);
+        existing.push(book);
+        added.push(book);
+      } finally { source.destroy(); }
+    } catch (err) {
+      console.warn('資料夾加入失敗', err);
+      skipped.push({ name: f.name, reason: err.message || '讀不到資料夾' });
+    }
+  }
+  return { added, skipped };
+}
+
+/** 兩份頁序比一比：{ map, pages, oldPages, addedImages, removedImages, addedChapters, lostNotes, changed } */
+export function compareKeys(oldKeys, newKeys, notes) {
+  const map = pageMap(oldKeys, newKeys);
+  const oldSet = new Set(oldKeys), oldCh = new Set(oldKeys.filter(k => k.startsWith('#ch:')));
+  return {
+    map, pages: newKeys.length, oldPages: oldKeys.length,
+    addedImages: newKeys.filter(k => !k.startsWith('#ch:') && !oldSet.has(k)).length,
+    removedImages: oldKeys.filter((k, i) => !k.startsWith('#ch:') && map[i] < 0).length,
+    addedChapters: newKeys.filter(k => k.startsWith('#ch:') && !oldCh.has(k)).map(k => k.slice(4)),
+    lostNotes: notes.filter(n => (n.kind === 'layer' && n.tag === 'fixed' && map[n.page] < 0) || (n.kind === 'tab' && map[n.page || 0] < 0)).length,
+    changed: newKeys.join('\n') !== oldKeys.join('\n'),
+  };
+}
+
+/** 照 map 把註記、索引標籤、閱讀紀錄搬到新的頁，清掉頁面暫存；回傳新的「讀到哪」 */
+export async function applyRemap(book, map, notes) {
+  // 註記：先刪掉所有要搬或不見的，再寫新的位置（避免互相蓋掉）
+  const del = [], put = [];
+  for (const n of notes) {
+    if (n.kind === 'layer' && n.tag === 'fixed') {
+      const j = map[n.page];
+      if (j === n.page) continue;
+      del.push(n.id);
+      if (j >= 0) put.push({ ...n, id: book.id + '|p' + j, key: 'p' + j, page: j });
+    } else if (n.kind === 'tab' && !n.loc) {
+      const j = map[n.page || 0];
+      if (j === (n.page || 0)) continue;
+      if (j < 0) del.push(n.id); else put.push({ ...n, page: j });
+    }
+  }
+  for (const id of del) await db.deleteNote(id);
+  for (const n of put) await db.putNote(n);
+  // 閱讀紀錄的「讀過哪幾頁」
+  for (const L of (await db.allLogs()).filter(l => l.bookId === book.id)) {
+    const pages = (L.pages || []).map(p => map[p]).filter(p => p >= 0);
+    if (pages.join() !== (L.pages || []).join()) await db.putLog({ ...L, pages });
+  }
+  await db.clearPageCache(book.id);
+  // 讀到哪：那頁不見了就退到前面最近還在的頁
+  let i = Math.min(book.lastPage || 0, map.length - 1), lastPage = 0;
+  for (; i >= 0; i--) if (map[i] >= 0) { lastPage = map[i]; break; }
+  return lastPage;
+}
+
+/** 這本資料夾書現在的頁序（複製的：讀書檔；直接讀的：加入／上次打開時記下的） */
+async function keysOf(book) {
+  if (isLinked(book)) return book.folder.keys || [];
+  const src = await openSource('comic', await db.getFile(book.id), {}, book.fileName);
+  const keys = src.pageKeys;
+  src.destroy();
+  return keys;
+}
+
+/**
+ * 重新讀取資料夾：先讀好、比對（還沒改書櫃），回傳 { summary, commit(), cancel() }。
+ * 用「圖片在 A 裡的路徑」對回原本的頁：註記、索引標籤、讀到哪、閱讀紀錄跟著搬；不見的頁上的註記刪掉。
+ * mode：'copy'＝複製進書櫃（重新讀取、或 🔗 改成複製）；'link'＝改成直接讀資料夾（folder 要有 handle）
+ */
+export async function prepareReload(book, folder, onStep = () => {}, mode = 'copy') {
+  const plan = planFolder(folder.name, folder.entries);
+  if (!plan.pages) throw new Error('這個資料夾裡沒有圖片');
+  const oldKeys = await keysOf(book);
+  const blob = mode === 'copy' ? await packFolder(plan, (n, all) => onStep(`正在讀「${folder.name}」的圖片 ${n}／${all}`)) : null;
+  const src = await openSource('comic', blob || folderZip(plan), {}, book.fileName);
+  const newKeys = src.pageKeys;
+  const notes = await db.notesOf(book.id);
+  const cmp = compareKeys(oldKeys, newKeys, notes);
+  const summary = {
+    ...cmp, map: undefined, sameName: folder.name === (book.folder ? book.folder.name : book.title), folderName: folder.name,
+    bytes: blob ? blob.size : bytesOf(folder.entries),
+  };
+  summary.changed = cmp.changed || cmp.addedImages || cmp.removedImages || (blob && !isLinked(book) && blob.size !== book.size);
+
+  async function commit() {
+    onStep('正在更新書櫃…');
+    try {
+      const cover = await makeCover(src, book.title, book.author);
+      const lastPage = await applyRemap(book, cmp.map, notes);
+      const fresh = await db.getBook(book.id);
+      const upd = { ...fresh, pageCount: src.pageCount, ratio: src.ratio, cover: cover.blob, lastPage };
+      if (fresh.progress != null) upd.progress = fresh.lastOpened ? (lastPage + 1) / src.pageCount : 0;
+      if (blob) {
+        Object.assign(upd, { size: blob.size, fileName: folder.name + '.cbz', folder: folderInfo(plan) });
+        if (!isLinked(book)) upd.fileName = book.fileName;
+        await db.putCopiedBook(upd, blob);
+      } else {
+        Object.assign(upd, { size: 0, fileName: folder.name + '.folder', folder: folderInfo(plan, { linked: true, keys: newKeys, bytes: summary.bytes }) });
+        await db.putLinkedBook(upd, folder.handle);
+      }
+      return upd;
+    } finally { src.destroy(); }
+  }
+  return { summary, commit, cancel: () => src.destroy() };
 }

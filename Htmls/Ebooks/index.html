@@ -33,7 +33,7 @@
       </div>
     </div>
     <div class="shelf-tools">
-      <label class="search"><span>🔍</span><input id="searchBox" type="search" placeholder="搜尋書名、作者"></label>
+      <label class="search"><span>🔍</span><input id="searchBox" type="search" placeholder="搜尋書名、作者、註記"></label>
       <select id="sortSel" title="排序">
         <option value="recent">最近閱讀</option>
         <option value="added">最近加入</option>
@@ -46,14 +46,17 @@
         <span class="mm-title"></span>
       </div>
       <button class="btn hidden" id="installBtn" title="安裝成 App：從桌面或開始選單打開、沒有網路也能用">📲 安裝</button>
+      <button class="btn" id="statsBtn" title="閱讀紀錄：每天讀多久、連續天數、讀完的書">📊 紀錄</button>
       <button class="btn" id="backupBtn" title="備份書櫃、還原備份">💾 備份</button>
       <button class="btn theme-btn" id="themeBtn" title="換風格">🎨 風格</button>
       <button class="btn brass" id="importBtn">＋ 加入書籍</button>
       <input id="fileInput" type="file" multiple hidden
         accept=".pdf,.cbz,.zip,.jpg,.jpeg,.png,.webp,.gif,.bmp,.avif,.epub,.txt,application/pdf,.mp3,.m4a,.aac,.wav,.ogg,.oga,.opus,.flac,.weba,.webm">
+      <input id="folderInput" type="file" webkitdirectory multiple hidden>
     </div>
   </header>
   <nav id="tagBar" class="tag-bar" aria-label="分類標籤"></nav>
+  <section id="noteHits" class="note-hits hidden" aria-label="註記搜尋結果"></section>
   <main id="shelf" class="shelf"></main>
   <footer class="shelf-footer" id="storageInfo"></footer>
 </section>
@@ -63,10 +66,12 @@
   <header class="reader-bar">
     <button class="icon-btn" id="backBtn" title="回書櫃（Esc）">←<span class="lbl"> 書櫃</span></button>
     <button class="icon-btn hidden" id="tocBtn" title="目錄（T）">☰<span class="lbl"> 目錄</span></button>
+    <button class="icon-btn" id="searchBtn" title="搜尋書裡的字（Ctrl+F 或 /）">🔍</button>
+    <button class="icon-btn" id="ttsBtn" title="朗讀（R）：從這一頁開始唸給你聽">🗣</button>
     <div class="reader-title" id="readerTitle"></div>
     <div class="bar-group" role="group" aria-label="版面">
-      <button class="seg" id="singleBtn" title="單頁（1）">▯ 單頁</button>
-      <button class="seg" id="doubleBtn" title="雙頁（2）">▯▯ 雙頁</button>
+      <button class="seg" id="singleBtn" title="單頁（1）">▯<span class="lbl2"> 單頁</span></button>
+      <button class="seg" id="doubleBtn" title="雙頁（2）">▯▯<span class="lbl2"> 雙頁</span></button>
     </div>
     <div class="bar-group">
       <button class="icon-btn hidden" id="textBtn" title="字型、字級、行距、直排／橫排">Aa</button>
@@ -101,6 +106,7 @@
       </select>
     </div>
     <button class="icon-btn theme-btn" id="themeBtn2" title="換風格">🎨</button>
+    <button class="icon-btn" id="presentBtn" title="上課投影模式（F5）：全螢幕、書放到最大、雷射筆、聚光燈、黑畫面">📽</button>
     <button class="icon-btn" id="fullBtn" title="全螢幕（F）">⛶</button>
     <button class="icon-btn bar-more" id="barMore" title="更多功能" aria-expanded="false">⋯</button>
     <button class="icon-btn" id="barHide" title="收起工具列：畫面全部給書（U）">︿</button>
@@ -113,6 +119,58 @@
   <button class="nav-arrow left" id="prevBtn" title="上一頁（←）">‹</button>
   <button class="nav-arrow right" id="nextBtn" title="下一頁（→）">›</button>
   <canvas id="fxCanvas" class="fx-canvas"></canvas>
+  <div id="presSpot" class="pres-spot hidden"></div>
+  <div id="presBar" class="pres-bar hidden" role="toolbar" aria-label="投影">
+    <button data-p="prev" title="上一頁（←、PageUp）">‹</button>
+    <span id="presPage" class="pres-page"></span>
+    <button data-p="next" title="下一頁（→、PageDown、翻頁器）">›</button>
+    <i class="sep"></i>
+    <button data-tool="browse" title="翻頁（V）">👆</button>
+    <button data-tool="laser" title="雷射筆（L）">🔴</button>
+    <button data-tool="temp" title="簡報筆：畫完自動消失">✨</button>
+    <button data-tool="pen" title="筆（P）：會留下來">✏️</button>
+    <button data-tool="hl" title="螢光筆（H）">🖍</button>
+    <button data-tool="eraser" title="橡皮擦（E）">🧽</button>
+    <button data-p="undo" title="復原（Ctrl+Z）">↶</button>
+    <i class="sep"></i>
+    <button data-p="spot" title="聚光燈（S）：只亮滑鼠旁邊，滾輪調大小">🔦</button>
+    <button data-p="black" title="黑畫面（B 或 .）：再按任何鍵回來；W 是白畫面">⬛</button>
+    <button data-p="board" title="白板（D）：白紙、黑板、方格、座標格…可以多頁">📋</button>
+    <button data-p="timer" title="倒數計時（C）">⏱</button>
+    <button data-p="exit" class="pres-exit" title="結束投影（F5 或 Esc）">✕ 結束</button>
+  </div>
+  <div id="presCurtain" class="pres-curtain hidden" title="按任何鍵或點一下回來"><button id="curtainBoard" class="curtain-board">✏️ 在上面寫字（白板）</button></div>
+  <div id="board" class="board hidden">
+    <svg id="boardSvg" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid meet"></svg>
+    <div id="boardBar" class="pres-bar board-bar" role="toolbar" aria-label="白板">
+      <button data-b="prev" title="上一頁（←、PageUp）">‹</button>
+      <span id="boardPage" class="pres-page">1 / 1</span>
+      <button data-b="next" title="下一頁（→、PageDown、翻頁器）">›</button>
+      <button data-b="add" title="新增一頁（N）">＋</button>
+      <button data-b="paper" title="紙張：白紙、黑板、方格紙、座標格…">⬜</button>
+      <i class="sep"></i>
+      <button data-bt="pen" title="筆（P）。再按一次選粗細">✏️</button>
+      <button data-bt="hl" title="螢光筆（H）">🖍</button>
+      <button data-bt="shape" title="形狀（G）。再按一次選形狀">▭</button>
+      <button data-bt="text" title="文字（T）：點一下開始打字">🔤</button>
+      <button data-bt="eraser" title="橡皮擦（E）：擦過的筆畫整條擦掉">🧽</button>
+      <span id="boardColors" class="board-colors"></span>
+      <i class="sep"></i>
+      <button data-b="undo" title="復原（Ctrl+Z）">↶</button>
+      <button data-b="redo" title="重做（Ctrl+Y）">↷</button>
+      <button data-b="more" title="存成圖片、清除、刪頁">⋯</button>
+      <button data-b="timer" title="倒數計時（C）">⏱</button>
+      <button data-b="close" class="pres-exit" title="回到書（D 或 Esc）">✕ 回到書</button>
+    </div>
+    <div id="boardPop" class="board-pop hidden"></div>
+  </div>
+  <div id="timerBox" class="timer-box hidden" title="點數字放大／縮小">
+    <div class="tm-lbl" id="tmLbl"></div>
+    <div class="tm-time" id="tmTime">10:00</div>
+    <div class="tm-prog"><i></i></div>
+    <div class="tm-ctl"><button data-t="minus" title="少 1 分鐘">−1</button><button data-t="pause" title="暫停">⏸</button><button data-t="plus" title="多 1 分鐘">+1</button><button data-t="stop" title="收起來">✕</button></div>
+  </div>
+  <div id="timerPop" class="timer-pop hidden"></div>
   <div id="annoPal" class="anno-pal hidden" role="toolbar" aria-label="註記工具">
     <button data-tool="browse" title="翻頁（V／Esc）"><b>👆</b><span>翻頁</span></button>
     <button data-tool="pen" title="筆（P）。再按一次選顏色與粗細"><b>✏️</b><span>筆</span></button>
@@ -133,8 +191,24 @@
     <button id="annoClose" title="收起工具（A）"><b>✕</b><span>收起</span></button>
   </div>
   <div id="annoNotice" class="anno-notice hidden"></div>
+  <div id="prepBar" class="prep-bar hidden" data-state="ask">
+    <span id="prepMsg"></span>
+    <i class="prep-prog"><b id="prepProg"></b></i>
+    <button id="prepGo" class="primary">⚡ 先準備好</button><button id="prepNo">不用</button><button id="prepStop">停止</button>
+  </div>
   <div id="panHint" class="pan-hint hidden">放大中：拖曳可移動畫面，翻頁請用 ‹ › 或方向鍵</div>
+  <div id="finBar" class="prep-bar fin-bar hidden"><span id="finMsg"></span><button id="finYes" class="primary">🎉 讀完了</button><button id="finNo">還沒</button></div>
 
+  <div id="ttsBar" class="tts-bar hidden" role="toolbar" aria-label="朗讀">
+    <button class="icon-btn" id="ttsPrev" title="上一句（[）">⏮</button>
+    <button class="icon-btn" id="ttsPlay" title="暫停（空白鍵）">⏸</button>
+    <button class="icon-btn" id="ttsNext" title="下一句（]）">⏭</button>
+    <div class="tts-text" id="ttsText" title="正在唸的這一句"></div>
+    <span class="tts-status" id="ttsStatus"></span>
+    <select id="ttsRate" title="速度"></select>
+    <select id="ttsVoice" title="聲音（🌐 的要有網路）"></select>
+    <button class="icon-btn" id="ttsStop" title="停止朗讀（Esc）">⏹</button>
+  </div>
   <footer class="reader-foot">
     <input type="range" id="pageSlider" min="1" max="1" value="1">
     <div class="page-ind">
@@ -148,7 +222,21 @@
   </aside>
  <aside id="notesPanel" class="toc-panel notes-panel hidden">
     <div class="toc-head"><b>📋 註記清單</b><button class="icon-btn" id="notesClose" title="關閉">✕</button></div>
+    <div class="panel-tools">
+      <input id="notesFilter" type="search" placeholder="篩選註記：標籤名稱、便利貼、劃重點的字" autocomplete="off">
+      <select id="notesSort" title="排列方式"><option value="kind">依種類</option><option value="page">依頁碼</option></select>
+    </div>
     <div id="notesList" class="toc-list"></div>
+  </aside>
+  <aside id="searchPanel" class="toc-panel search-panel hidden" aria-label="搜尋這本書">
+    <div class="toc-head"><b>🔍 搜尋這本書</b><button class="icon-btn" id="searchClose" title="關閉（Esc）">✕</button></div>
+    <div class="panel-tools">
+      <input id="searchInput" type="search" placeholder="輸入要找的字，按 Enter" autocomplete="off" enterkeyhint="search">
+      <button class="icon-btn" id="searchPrev" title="上一個（Shift+Enter）">▲</button>
+      <button class="icon-btn" id="searchNext" title="下一個（Enter）">▼</button>
+    </div>
+    <div id="searchStat" class="search-stat"></div>
+    <div id="searchList" class="toc-list"></div>
   </aside>
   <div id="readerLoading" class="reader-loading hidden"><div class="spinner"></div><p id="readerLoadingMsg">正在打開書本…</p></div>
 </section>
@@ -158,7 +246,7 @@
 
 <!-- 拖曳匯入遮罩 -->
 <div id="dropOverlay" class="drop-overlay hidden">
-  <div class="drop-card">📥<p>放開滑鼠，把書放進書櫃</p><small>書：PDF、EPUB、TXT、漫畫 CBZ／ZIP、圖片　音樂：MP3、M4A、WAV、OGG、FLAC（放進音樂庫）</small></div>
+  <div class="drop-card">📥<p>放開滑鼠，把書放進書櫃</p><small>書：PDF、EPUB、TXT、漫畫 CBZ／ZIP、圖片、<b>資料夾</b>（子資料夾＝章節）　音樂：MP3、M4A、WAV、OGG、FLAC（放進音樂庫）</small></div>
 </div>
 
 <!-- 對話框 -->
